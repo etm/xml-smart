@@ -1,0 +1,58 @@
+#!/usr/bin/ruby
+require 'rubygems'
+require_relative "../lib/xml/smart"
+
+def help
+  puts "Usage: xpath_query FILE [\"XPATH\" || --prefixes]"
+  puts
+  puts '       For default namespaces use the last word the namespace name'
+  puts '       as prefix, e.g., "//ga-a:*" and "//ga-b:*" for'
+  puts '       <Customers xmlns="httsp://ga-a" xmlns:ga-b="bbbb">'
+  exit
+end
+
+if ARGV.length < 2
+  help
+else
+  # xpath expression that should be visualised
+  xpath = ARGV[1..-1].join(' ') || "/"
+  unless File.exist?(ARGV[0])
+    help
+  end
+  doc = XML::Smart.open_unprotected(ARGV[0])
+end
+
+begin
+  prefixes = []
+  doc.find('//namespace::*').each do |e|
+    if e.prefix != 'xml'
+      if e.prefix == ''
+        prefixes << [e.href.match(/([a-zA-Z_-]*)[\/.0-9]*$/)[1], e.href]
+      else
+       prefixes << [e.prefix, e.href]
+      end
+    end
+  end
+
+  if xpath == '--prefixes'
+    prefixes.uniq.each do |p|
+      puts p[0] + ': ' + p[1]
+    end
+    exit
+  end
+
+  prefixes.uniq.each do |p|
+    doc.register_namespace *p
+  end
+
+  tmp = doc.find(xpath)
+  if tmp === XML::Smart::Dom::NodeSet
+    tmp.each do |e|
+      puts e.dump rescue e.to_s
+    end
+  else
+    puts tmp
+  end
+rescue
+  puts "Invalid XPath!"
+end

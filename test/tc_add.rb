@@ -1,7 +1,7 @@
 require File.expand_path(::File.dirname(__FILE__) + '/../lib/xml/smart')
 require File.expand_path(::File.dirname(__FILE__) + '/smartrunner.rb')
 
-class TestAdd < MiniTest::Test
+class TestAdd < Minitest::Test
   def test_add
     nums  = 50000
 

@@ -7,17 +7,17 @@ class TestString < Minitest::Test
     doc = XML::Smart.open(::File.dirname(__FILE__) + "/EXAMPLE.xml")
 
     # create a string
-    xmldoc  = "<?xml version='1.0'?>\n"
+    xmldoc  = +"<?xml version='1.0'?>\n"
     xmldoc << "<contributors>
       <guy id='1' nick='eTM'>Jürgen</guy>
       <guy id='2' nick='chris2'>Christian</guy>
       <guy id='3'>Emanuel</guy>
       <guy id='4'>41</guy>\n"
     xmldoc << "</contributors>"
-    
+
     # parse it
     doc = XML::Smart.string(xmldoc)
-    
+
     # output all guys with a nickname (the ü is a UTF-8 character in the output)
     # cause (always) everything that is returned is UTF-8
     nodes = doc.root.find("/contributors/guy[@nick]")
@@ -29,7 +29,7 @@ class TestString < Minitest::Test
 
     # query arthur dent
     assert((doc.root.find("/contributors/guy[@id='4']").first.to_i + 1) == 42)
-    
+
     # write to a file
     File.unlink(::File.dirname(__FILE__) + "/EXAMPLE.str.xml") rescue nil
     File.open(::File.dirname(__FILE__) + "/EXAMPLE.str.xml",File::WRONLY|File::CREAT|File::TRUNC) { |f| doc.save_as f }

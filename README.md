@@ -2,9 +2,9 @@
 
 Copyright (C) 2004-2012 Jürgen Mangler <juergen.mangler@univie.ac.at>
 
-Ruby/XML/Smart is freely distributable according to the terms of the GNU Lesser General Public License (see the file 'COPYING').
+Ruby/XML/Smart is freely distributable according to the terms of the GNU Lesser General Public License (see the file 'LICENSE').
 
-This program is distributed without any warranty. See the file 'COPYING' for details.
+This program is distributed without any warranty. See the file 'LICENSE' for details.
 
 ## Installation
 

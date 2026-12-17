@@ -162,20 +162,27 @@ module XML
       raise Error, 'first parameter has to be a filename or filehandle' unless name.is_a?(String) || name.is_a?(IO) || name.is_a?(Tempfile)
       raise Error, 'a block is mandatory' unless block_given?
       dom = io = nil
+      created = written = false
       begin
-        if name.is_a?(String) && File.exist?(name)
+        if name.is_a?(String)
           MUTEX.synchronize do
-            io = ::URI::open(name,'r+')
-            io.flock(File::LOCK_EX)
+            # a failing modify removes the file it created, so after waiting
+            # for the lock check that name still points to the opened file
+            loop do
+              created = !File.exist?(name)
+              io = File.open(name,File::RDWR | File::CREAT)
+              io.flock(File::LOCK_EX)
+              break if File.identical?(io,name)
+              io.close
+              io = nil
+            end
           end
-          dom = Dom.new Nokogiri::XML::parse(io){|config| config.noblanks.noent.nsclean.strict }, name
-          io.rewind
-        elsif name.is_a?(String) && !File.exist?(name)
-          MUTEX.synchronize do
-            io = ::URI::open(name,'w')
-            io.flock(File::LOCK_EX)
+          if io.size == 0 && default
+            dom = Smart::string(default,name)
+          else
+            dom = Dom.new Nokogiri::XML::parse(io){|config| config.noblanks.noent.nsclean.strict }, name
+            io.rewind
           end
-          dom = Smart::string(default,name)
         elsif name.is_a?(IO) || name.is_a?(Tempfile)
           MUTEX.synchronize do
             io = name
@@ -186,13 +193,15 @@ module XML
         end
         block.call(dom)
         dom.save_as(io)
+        io.flush
+        io.truncate(io.pos)
+        written = true
       rescue => e
         puts e.message
         raise Error, "could not open #{name}"
       ensure
         if io
-          io.flush
-          io.truncate(io.pos)
+          File.unlink(name) if created && !written && io.size == 0
           io.flock(File::LOCK_UN)
           io.close if name.is_a?(String)
         end
